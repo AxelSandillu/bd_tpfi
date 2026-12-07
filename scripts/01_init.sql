@@ -55,6 +55,10 @@ CREATE TABLE IF NOT EXISTS paciente (
   apellido VARCHAR(30) NOT NULL,
   nacimiento TIMESTAMP NOT NULL,
   num_asociado INT UNIQUE,
+  calle VARCHAR(30) NOT NULL,
+  altura INT NOT NULL,
+  id_barrio INT NOT NULL,
+  FOREIGN KEY (id_barrio) REFERENCES barrio,
   FOREIGN KEY (id_obra_social) REFERENCES obra_social
 );
 
