@@ -13,7 +13,7 @@ SELECT
       d.nombre AS depto,
       c.nombre AS ciudad,
       b.nombre AS barrio,
-      cs.altura AS altura
+      CONCAT(cs.calle, ' ', cs.altura) AS direccion
 FROM servicio s
 JOIN centro_de_salud cs ON s.id_centro_salud = cs.id
 JOIN barrio b ON cs.id_barrio = b.id
@@ -30,7 +30,11 @@ WHERE ha.dia = CASE EXTRACT(ISODOW FROM CURRENT_TIMESTAMP)
       WHEN 6 THEN 'Sábado'::Dia
       WHEN 7 THEN 'Domingo'::Dia
 END
-AND CURRENT_TIME BETWEEN ha.apertura AND ha.cierre;
+AND (
+            (ha.apertura <= ha.cierre AND ha.apertura <= CURRENT_TIME AND ha.cierre >= CURRENT_TIME)
+            OR
+            (ha.apertura > ha.cierre AND (ha.apertura <= CURRENT_TIME OR ha.cierre >= CURRENT_TIME))
+      );
 
 -- Vista: vw_historial_internacion
 -- Descripción: Seguimiento de todas las internaciones históricas y actuales, 
@@ -61,8 +65,8 @@ ORDER BY i.fecha_ingreso ASC;
 
 CREATE OR REPLACE VIEW vw_medico_mas_pacientes AS
 WITH pacientes_por_medico AS (
-      SELECT b.nombre AS barrio, cs.id AS id_centro, cs.nombre AS centro,
-            p.nombre AS nombre_medico, p.apellido AS apellido_medico,
+      SELECT b.nombre AS barrio, cs.id AS ID_centro, cs.nombre AS centro,
+            CONCAT(p.nombre, ' ', p.apellido) AS medico,
             COUNT(DISTINCT hc.dni_paciente) AS cantidad_pacientes
       FROM registro_hc hc
       JOIN servicio s ON hc.id_servicio = s.id
@@ -72,12 +76,12 @@ WITH pacientes_por_medico AS (
       WHERE p.rol = 'Médico'
       GROUP BY b.nombre, cs.id, cs.nombre, p.matricula, p.nombre, p.apellido
 )
-SELECT barrio, centro, nombre_medico, apellido_medico, cantidad_pacientes
+SELECT ID_centro, centro, medico, cantidad_pacientes, barrio
 FROM pacientes_por_medico ppm
 WHERE cantidad_pacientes = (
       SELECT MAX(ppm2.cantidad_pacientes)
       FROM pacientes_por_medico ppm2
-      WHERE ppm2.id_centro = ppm.id_centro
+      WHERE ppm2.ID_centro = ppm.ID_centro
 )
 ORDER BY barrio, centro;
 
@@ -86,27 +90,32 @@ ORDER BY barrio, centro;
 -- Descripción: Muestra los 10 pacientes con mayor cantidad de ingresos en centros de salud en el último mes. Utiliza la función con la misma descripción.
 
 CREATE OR REPLACE VIEW vw_top10_pacientes_ingresos AS
-SELECT pa.dni, pa.nombre, pa.apellido,
-      COUNT(i.id) AS cantidad_ingresos
-FROM internacion i
-JOIN registro_hc hc ON i.id_registro_hc = hc.id
-JOIN paciente pa ON hc.dni_paciente = pa.dni
-WHERE i.fecha_ingreso >= CURRENT_DATE - INTERVAL '1 month'
-GROUP BY pa.dni, pa.nombre, pa.apellido
-ORDER BY cantidad_ingresos DESC
+SELECT p.dni AS DNI,
+      CONCAT(p.nombre, ' ', p.apellido)::varchar AS paciente,
+      COUNT(rhc.id) AS cant_ingresos,
+      (
+            SELECT cs.nombre
+            FROM registro_hc rhc_centro
+            JOIN servicio s ON rhc_centro.id_servicio = s.id
+            JOIN centro_de_salud cs ON s.id_centro_salud = cs.id
+            WHERE rhc_centro.dni_paciente = p.dni
+              AND rhc_centro.dia_visita >= (CURRENT_TIMESTAMP - INTERVAL '1 month')
+            GROUP BY cs.nombre
+            ORDER BY COUNT(*) DESC, cs.nombre ASC
+            LIMIT 1
+      ) AS centro_mas_visitado
+FROM registro_hc rhc
+JOIN paciente p ON rhc.dni_paciente = p.dni
+WHERE rhc.dia_visita >= (CURRENT_TIMESTAMP - INTERVAL '1 month')
+GROUP BY p.dni, p.nombre, p.apellido
+ORDER BY cant_ingresos DESC, p.dni ASC
 LIMIT 10;
 
 -- Vista: vw_historia_clinica_consolidada
 -- Descripción: Muestra cada paciente con su historia clínica, mostrando cantidad de internaciones, cantidad de visitas, centro de salud más frecuentado, servicio más usado, obra social (si tiene).
 CREATE OR REPLACE VIEW vw_historia_clinica_consolidada AS
 SELECT
-    p.dni AS dni,
-    (
-        -- Cantidad de visitas del paciente
-        SELECT COUNT(*)
-        FROM registro_hc r
-        WHERE r.dni_paciente = p.dni
-    ) AS cant_visitas,
+    p.dni AS DNI,
     (
         -- Cantidad histórica de internaciones del paciente
         SELECT COUNT(*)
@@ -114,6 +123,12 @@ SELECT
         JOIN registro_hc r ON r.id = i.id_registro_hc
         WHERE r.dni_paciente = p.dni
     ) AS cant_internaciones,
+    (
+        -- Cantidad de visitas del paciente
+        SELECT COUNT(*)
+        FROM registro_hc r
+        WHERE r.dni_paciente = p.dni
+    ) AS cant_visitas,
     (
         -- Centro de salud más frecuentado
         SELECT c.nombre

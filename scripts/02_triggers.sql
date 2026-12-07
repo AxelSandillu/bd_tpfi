@@ -219,7 +219,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trg_personal_servicio_max_personal BEFORE INSERT ON personal_servicio FOR EACH ROW
+CREATE TRIGGER trg_personal_servicio_max_personal BEFORE INSERT OR UPDATE ON personal_servicio FOR EACH ROW
 EXECUTE PROCEDURE fnc_personal_servicio_max_personal ();
 
 -- TRIGGER: trg_personal_servicio_especialidad
@@ -248,7 +248,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trg_personal_servicio_especialidad BEFORE INSERT ON personal_servicio FOR EACH ROW
+CREATE TRIGGER trg_personal_servicio_especialidad BEFORE INSERT OR UPDATE ON personal_servicio FOR EACH ROW
 EXECUTE PROCEDURE fnc_personal_servicio_especialidad ();
 
 -- TRIGGER: trg_personal_servicio_superposición
@@ -267,8 +267,24 @@ BEGIN
       JOIN horario_atencion h_nuevo ON as_nuevo.id_horario = h_nuevo.id
       WHERE ps1.matricula_personal = NEW.matricula_personal
       AND h1.dia = h_nuevo.dia
-      -- Condición de superposición de horas (apertura/cierre)
-      AND (h1.apertura < h_nuevo.cierre AND h1.cierre > h_nuevo.apertura);
+      -- Condición de superposición de horas (apertura/cierre).
+      -- Soporta horarios nocturnos (apertura > cierre, cruzan medianoche)
+      -- convirtiendo cada intervalo a una línea de 48 horas.
+      AND (
+            EXTRACT(EPOCH FROM h1.apertura) / 60 <
+            CASE
+                  WHEN h_nuevo.apertura <= h_nuevo.cierre
+                  THEN EXTRACT(EPOCH FROM h_nuevo.cierre) / 60
+                  ELSE EXTRACT(EPOCH FROM h_nuevo.cierre) / 60 + 24 * 60
+            END
+            AND
+            EXTRACT(EPOCH FROM h_nuevo.apertura) / 60 <
+            CASE
+                  WHEN h1.apertura <= h1.cierre
+                  THEN EXTRACT(EPOCH FROM h1.cierre) / 60
+                  ELSE EXTRACT(EPOCH FROM h1.cierre) / 60 + 24 * 60
+            END
+      );
 
       IF v_conflicto > 0 THEN
             RAISE EXCEPTION 'La persona ya trabaja en otro servicio en un horario que se superpone. Se impide el insert.';
@@ -278,5 +294,5 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trg_personal_servicio_superposición BEFORE INSERT ON personal_servicio FOR EACH ROW
+CREATE TRIGGER trg_personal_servicio_superposición BEFORE INSERT OR UPDATE ON personal_servicio FOR EACH ROW
 EXECUTE PROCEDURE fnc_personal_servicio_superposicion ();

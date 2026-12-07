@@ -54,8 +54,11 @@ BEGIN
       JOIN horario_atencion h ON a.id_horario = h.id
       WHERE ts.nombre = p_servicio
             AND h.dia = p_dia
-            AND h.apertura <= p_hora
-            AND h.cierre >= p_hora
+            AND (
+                  (h.apertura <= h.cierre AND h.apertura <= p_hora AND h.cierre >= p_hora)
+                  OR
+                  (h.apertura > h.cierre AND (h.apertura <= p_hora OR h.cierre >= p_hora))
+            )
       ORDER BY cs.nombre;
 END;
 $$;
@@ -75,19 +78,39 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
       RETURN QUERY
-      SELECT DISTINCT ON (b.id, cs.id)
-            b.nombre AS barrio,
-            cs.nombre AS centro,
-            CONCAT(p.nombre, ' ', p.apellido)::varchar AS medico,
-            COUNT(DISTINCT rhc.dni_paciente) AS cant_pacientes
-      FROM registro_hc rhc
-      JOIN personal p ON rhc.matricula_personal = p.matricula
-      JOIN servicio s ON rhc.id_servicio = s.id
-      JOIN centro_de_salud cs ON s.id_centro_salud = cs.id
-      JOIN barrio b ON cs.id_barrio = b.id
-      WHERE p.rol = 'Médico'
-      GROUP BY b.id, b.nombre, cs.id, cs.nombre, p.matricula, p.nombre, p.apellido
-      ORDER BY b.id, cs.id, COUNT(DISTINCT rhc.dni_paciente) DESC, p.apellido, p.nombre;
+      WITH conteo AS (
+            SELECT
+                  b.id AS id_barrio,
+                  b.nombre AS barrio,
+                  cs.id AS id_centro,
+                  cs.nombre AS centro,
+                  p.matricula AS id_medico,
+                  CONCAT(p.nombre, ' ', p.apellido)::varchar AS medico,
+                  COUNT(DISTINCT rhc.dni_paciente) AS cant_pacientes
+            FROM registro_hc rhc
+            JOIN personal p ON rhc.matricula_personal = p.matricula
+            JOIN servicio s ON rhc.id_servicio = s.id
+            JOIN centro_de_salud cs ON s.id_centro_salud = cs.id
+            JOIN barrio b ON cs.id_barrio = b.id
+            WHERE p.rol = 'Médico'
+            GROUP BY b.id, b.nombre, cs.id, cs.nombre, p.matricula, p.nombre, p.apellido
+      ),
+      rankeado AS (
+            SELECT
+                  barrio,
+                  centro,
+                  medico,
+                  cant_pacientes,
+                  ROW_NUMBER() OVER (
+                        PARTITION BY id_barrio, id_centro
+                        ORDER BY cant_pacientes DESC, id_medico
+                  ) AS rn
+            FROM conteo
+      )
+      SELECT barrio, centro, medico, cant_pacientes
+      FROM rankeado
+      WHERE rn = 1
+      ORDER BY barrio, centro;
 END;
 $$;
 
@@ -105,15 +128,33 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
       RETURN QUERY
-      SELECT DISTINCT ON (b.id)
-            b.nombre AS barrio,
-            cs.nombre AS centro,
-            COUNT(s.id) AS cant_servicios
-      FROM servicio s
-      JOIN centro_de_salud cs ON s.id_centro_salud = cs.id
-      JOIN barrio b ON cs.id_barrio = b.id
-      GROUP BY b.id, b.nombre, cs.id, cs.nombre
-      ORDER BY b.id, COUNT(s.id) DESC, cs.nombre;
+      WITH conteo AS (
+            SELECT
+                  b.id AS id_barrio,
+                  b.nombre AS barrio,
+                  cs.id AS id_centro,
+                  cs.nombre AS centro,
+                  COUNT(s.id) AS cant_servicios
+            FROM servicio s
+            JOIN centro_de_salud cs ON s.id_centro_salud = cs.id
+            JOIN barrio b ON cs.id_barrio = b.id
+            GROUP BY b.id, b.nombre, cs.id, cs.nombre
+      ),
+      rankeado AS (
+            SELECT
+                  barrio,
+                  centro,
+                  cant_servicios,
+                  ROW_NUMBER() OVER (
+                        PARTITION BY id_barrio
+                        ORDER BY cant_servicios DESC, id_centro
+                  ) AS rn
+            FROM conteo
+      )
+      SELECT barrio, centro, cant_servicios
+      FROM rankeado
+      WHERE rn = 1
+      ORDER BY barrio;
 END;
 $$;
 

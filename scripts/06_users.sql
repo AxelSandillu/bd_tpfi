@@ -17,6 +17,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO personal;
 -- Permitir inserción de registros e internaciones a personal
 GRANT INSERT ON registro_hc TO personal;
 GRANT INSERT ON internacion TO personal;
+GRANT UPDATE ON internacion TO personal;
 GRANT USAGE, SELECT ON SEQUENCE registro_hc_id_seq TO personal;
 GRANT USAGE, SELECT ON SEQUENCE internacion_id_seq TO personal;
 
@@ -32,7 +33,7 @@ GRANT EXECUTE ON FUNCTION fnc_pacientes_mas_ingresos() TO personal;
 GRANT EXECUTE ON FUNCTION fnc_pacientes_internados_pocas_atenciones() TO personal;
 
 -- Permitir ver tablas maestras a paciente
-GRANT SELECT ON centro_de_salud, servicio, tipo_servicio, obra_social, departamento, ciudad, barrio TO paciente;
+GRANT SELECT ON centro_de_salud, servicio, tipo_servicio, obra_social, departamento, ciudad, barrio, atencion_centro, atencion_servicio, horario_atencion TO paciente;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO paciente;
 GRANT SELECT ON registro_hc TO paciente;
 GRANT SELECT ON internacion TO paciente;
