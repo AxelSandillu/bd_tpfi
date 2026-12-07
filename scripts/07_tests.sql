@@ -7,7 +7,7 @@
 -- trg_centro_de_salud_inauguración
 -- Descripción: verifica que la fecha de inauguración sea anterior a hoy.
 
--- Caso Base: fecha de inauguración anterior a hoy (28/10/2026).
+-- Caso Base: fecha de inauguración anterior a hoy (07/12/2026).
 -- Resultado esperado: el centro de salud se inserta correctamente.
 BEGIN;
 
@@ -374,7 +374,7 @@ ROLLBACK;
 -- trg_personal_servicio_max_personal
 
 -- Base: agregar enfermero a servicio con cupo
--- servicio 60 (Pediatría general, max 2 enfermeros, actual 0 enfermeros)
+-- servicio 60 (Pediatría general, max 1 enfermero, actual 1 enfermero: 541035385746)
 -- enfermero 541026060241 (Elisa Caballero) tiene Pediatría, NO está en personal_servicio
 -- Resultado esperado: el nuevo personal es asignado correctamente.
 BEGIN;
@@ -397,7 +397,7 @@ ROLLBACK;
 -- trg_personal_servicio_especialidad
 
 -- Base: agregar enfermero CON especialidades requeridas
--- servicio 30 (Neurología, max 2 enfermeros, actual 0 enfermeros) requiere Neurología
+-- servicio 30 (Neurología, max 1 enfermero, actual 0 enfermeros) requiere Neurología
 -- enfermero 541038950382 (Luis Bravo) tiene Neurología, NO está en personal_servicio
 -- Resultado esperado: el nuevo personal se agrega correctamente al servicio.
 BEGIN;
@@ -421,7 +421,7 @@ ROLLBACK;
 
 -- Base: agregar enfermero a servicio SIN superposición
 -- enfermero 541021704836 (Nelly Leyva) está en servicio 10 (Pediatría general)
--- servicio 10 horarios: Miércoles 08-12, Domingo 10-18, Sábado 15-21
+-- servicio 10 horarios: Lunes 08-12, Domingo 10-18, Sábado 15-21
 -- servicio 66 (Pediatría general) horarios: Martes 18-23, Domingo 18-23 (límite 18 no superpone con 10-18)
 -- Resultado esperado: el empleado es asignado correctamente.
 BEGIN;
