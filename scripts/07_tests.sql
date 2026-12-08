@@ -1066,3 +1066,91 @@ ROLLBACK;
 
 -- Comprobar que no se modificó nada
 SELECT to_regclass('prueba_paciente') AS tabla_prueba, nombre FROM centro_de_salud WHERE id = 1;
+
+
+-- -----------------------------------------------
+-- Usuario personal - Restricciones en la edición de datos
+-- Resultado esperado: error de falta de privilegios al intentar modificar una tabla
+-- sobre la que el rol personal no tiene permiso de UPDATE (centro_de_salud).
+BEGIN;
+SET ROLE personal;
+
+UPDATE centro_de_salud SET nombre = 'Centro modificado por personal' WHERE id = 1;
+
+ROLLBACK;
+
+-- -----------------------------------------------
+-- Usuario personal - No puede ver los datos de contacto del resto del personal
+-- Resultado esperado: la consulta devuelve 0 filas (RLS filtra solo los datos propios).
+BEGIN;
+SET ROLE personal;
+
+SELECT count(*) AS cantidad_personal_visible FROM personal;
+
+ROLLBACK;
+
+-- -----------------------------------------------
+-- Usuario paciente - Puede ver información pública (centros de salud)
+-- Resultado esperado: la consulta se ejecuta y devuelve los centros de salud.
+BEGIN;
+SET ROLE paciente;
+
+SELECT id, nombre, calle, altura FROM centro_de_salud ORDER BY id;
+
+ROLLBACK;
+
+-- -----------------------------------------------
+-- Usuario paciente - No puede ver datos de contacto del personal (no es información pública ni propia)
+-- Resultado esperado: error de falta de privilegios al acceder a la tabla personal.
+BEGIN;
+SET ROLE paciente;
+
+SELECT matricula, telefono, email FROM personal;
+
+ROLLBACK;
+
+
+-- -----------------------------------------------
+-- Usuario personal - Puede cargar una internación y darle el alta (fecha de egreso)
+-- Resultado esperado: se inserta la internación y se actualiza la fecha de egreso sin error.
+-- (personal tiene INSERT y UPDATE sobre internacion, ver 06_users.sql)
+BEGIN;
+SET ROLE personal;
+
+-- Cargar internación vinculada al registro HC id=1 (dia_visita='2026-11-17')
+INSERT INTO internacion (id_registro_hc, fecha_ingreso, fecha_egreso)
+VALUES (1, '2026-11-17', NULL);
+
+-- Darle el alta: establecer fecha de egreso posterior al ingreso
+UPDATE internacion SET fecha_egreso = '2026-11-20' WHERE id_registro_hc = 1 AND fecha_egreso IS NULL;
+
+ROLLBACK;
+
+
+-- -----------------------------------------------
+-- Usuario paciente - Puede ver los horarios de atención (información pública)
+-- Resultado esperado: la consulta se ejecuta y devuelve los horarios de atención.
+-- (paciente tiene SELECT sobre horario_atencion y atencion_servicio, ver 06_users.sql)
+BEGIN;
+SET ROLE paciente;
+
+SELECT id, apertura, cierre, dia FROM horario_atencion ORDER BY id LIMIT 5;
+SELECT id_servicio, id_horario FROM atencion_servicio ORDER BY id_servicio LIMIT 5;
+
+ROLLBACK;
+
+
+-- -----------------------------------------------
+-- Usuario paciente - Puede ver su propia historia clínica
+-- Resultado esperado: la consulta se ejecuta sin error de permisos y devuelve sus propias atenciones.
+-- (paciente tiene SELECT sobre registro_hc; el filtrado por RLS usa la variable de sesión paciente.dni)
+BEGIN;
+SET ROLE paciente;
+SET paciente.dni = '16183162';
+
+SELECT id, id_servicio, matricula_personal, dia_visita, diagnostico, tratamiento
+FROM registro_hc
+WHERE dni_paciente = 16183162
+ORDER BY dia_visita;
+
+ROLLBACK;

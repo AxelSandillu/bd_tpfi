@@ -46,7 +46,7 @@ CREATE POLICY personal_editar_propios ON personal FOR UPDATE TO personal USING (
 -- Seguridad a nivel de fila en paciente
 ALTER TABLE paciente ENABLE ROW LEVEL SECURITY;
 CREATE POLICY paciente_ver_propios ON paciente FOR SELECT TO paciente USING (dni = current_user::int);
-CREATE POLICY paciente_ver_registros_propios ON registro_hc FOR SELECT TO paciente USING (dni_paciente = current_user::int);
+CREATE POLICY paciente_ver_registros_propios ON registro_hc FOR SELECT TO paciente USING (dni_paciente = current_setting('paciente.dni', true)::int);
 CREATE POLICY paciente_ver_internaciones_propios ON internacion FOR SELECT TO paciente USING (
   id_registro_hc IN (SELECT id FROM registro_hc WHERE dni_paciente = current_user::int)
 );
