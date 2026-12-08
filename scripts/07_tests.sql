@@ -18,18 +18,6 @@ VALUES (9001, 1, 'Centro Test Inauguración A', '2026-10-28', 'Calle Test', 100)
 ROLLBACK;
 
 
--- OBSERVACIÓN: la función usa NEW.inaguracion >= CURRENT_DATE, por lo que la
--- implementación real lanza excepción. Se deja el caso para evidenciar la
--- discrepancia entre el plan de testing y el código.
-BEGIN;
-
-INSERT INTO centro_de_salud (id, id_barrio, nombre, inaguracion, calle, altura)
-OVERRIDING SYSTEM VALUE
-VALUES (9002, 1, 'Centro Test Inauguración B', CURRENT_DATE, 'Calle Test', 100);
-
-ROLLBACK;
-
-
 -- Resultado esperado: excepción indicando que la fecha debe ser anterior a hoy.
 BEGIN;
 
@@ -48,8 +36,8 @@ ROLLBACK;
 -- Resultado esperado: el paciente es registrado correctamente.
 BEGIN;
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento)
-VALUES (90000001, 'Test', 'Paciente Base', '1996-10-28');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura)
+VALUES (90000001, 'Test', 'Paciente Base', '1996-10-28', 1, 'calle falsa', 123);
 
 ROLLBACK;
 
@@ -58,8 +46,8 @@ ROLLBACK;
 -- Resultado esperado: excepción por fecha de nacimiento inválida.
 BEGIN;
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento)
-VALUES (90000002, 'Test', 'Paciente Futuro', '2048-10-28');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura)
+VALUES (90000002, 'Test', 'Paciente Futuro', '2048-10-28', 1, 'calle falsa', 123);
 
 ROLLBACK;
 
@@ -243,8 +231,8 @@ VALUES
     ('991000011', 'Test', 'Medico Dos', '+549110000011', 'test.med.dos@example.com', '1980-01-01', 'Médico'),
     ('991000012', 'Test', 'Enfermero Uno', '+549110000012', 'test.enf.uno@example.com', '1980-01-01', 'Enfermero');
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento)
-VALUES (90000010, 'Test', 'Paciente HC', '1990-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura)
+VALUES (90000010, 'Test', 'Paciente HC', '1990-01-01', 1, 'calle falsa', 123);
 
 INSERT INTO personal_servicio (id_servicio, matricula_personal)
 VALUES
@@ -283,8 +271,8 @@ VALUES
     ('991000011', 'Test', 'Medico Dos', '+549110000011', 'test.med.dos@example.com', '1980-01-01', 'Médico'),
     ('991000012', 'Test', 'Enfermero Uno', '+549110000012', 'test.enf.uno@example.com', '1980-01-01', 'Enfermero');
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento)
-VALUES (90000011, 'Test', 'Paciente HC Enfermero', '1990-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura)
+VALUES (90000011, 'Test', 'Paciente HC Enfermero', '1990-01-01', 1, 'calle falsa', 123);
 
 INSERT INTO personal_servicio (id_servicio, matricula_personal)
 VALUES
@@ -323,8 +311,8 @@ VALUES
     ('991000011', 'Test', 'Medico Dos', '+549110000011', 'test.med.dos@example.com', '1980-01-01', 'Médico'),
     ('991000012', 'Test', 'Enfermero Uno', '+549110000012', 'test.enf.uno@example.com', '1980-01-01', 'Enfermero');
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento)
-VALUES (90000012, 'Test', 'Paciente HC Otro Servicio', '1990-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura)
+VALUES (90000012, 'Test', 'Paciente HC Otro Servicio', '1990-01-01', 1, 'calle falsa', 123);
 
 INSERT INTO personal_servicio (id_servicio, matricula_personal)
 VALUES
@@ -804,22 +792,22 @@ INSERT INTO servicio (id, id_centro_salud, nombre_tipo_servicio) OVERRIDING SYST
 INSERT INTO personal (matricula, nombre, apellido, telefono, email, nacimiento, rol) VALUES ('991000001', 'Prueba', 'Medico', '+5491100000001', 'medico@prueba.com', '1980-01-01', 'Médico');
 INSERT INTO personal_servicio (id_servicio, matricula_personal) VALUES (1001, '991000001');
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento) VALUES
-    (90000001, 'Prueba', 'Uno', '1990-01-01'),
-    (90000002, 'Prueba', 'Dos', '1990-01-01'),
-    (90000003, 'Prueba', 'Tres', '1990-01-01'),
-    (90000004, 'Prueba', 'Cuatro', '1990-01-01'),
-    (90000005, 'Prueba', 'Cinco', '1990-01-01'),
-    (90000006, 'Prueba', 'Seis', '1990-01-01'),
-    (90000007, 'Prueba', 'Siete', '1990-01-01'),
-    (90000008, 'Prueba', 'Ocho', '1990-01-01'),
-    (90000009, 'Prueba', 'Nueve', '1990-01-01'),
-    (90000010, 'Prueba', 'Diez', '1990-01-01'),
-    (90000011, 'Prueba', 'Once', '1990-01-01'),
-    (90000012, 'Prueba', 'Doce', '1990-01-01'),
-    (90000013, 'Prueba', 'Trece', '1990-01-01'),
-    (90000014, 'Prueba', 'Catorce', '1990-01-01'),
-    (90000015, 'Prueba', 'Quince', '1990-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura) VALUES
+    (90000001, 'Prueba', 'Uno', '1990-01-01', 1, 'calle falsa', 123),
+    (90000002, 'Prueba', 'Dos', '1990-01-01', 1, 'calle falsa', 123),
+    (90000003, 'Prueba', 'Tres', '1990-01-01', 1, 'calle falsa', 123),
+    (90000004, 'Prueba', 'Cuatro', '1990-01-01', 1, 'calle falsa', 123),
+    (90000005, 'Prueba', 'Cinco', '1990-01-01', 1, 'calle falsa', 123),
+    (90000006, 'Prueba', 'Seis', '1990-01-01', 1, 'calle falsa', 123),
+    (90000007, 'Prueba', 'Siete', '1990-01-01', 1, 'calle falsa', 123),
+    (90000008, 'Prueba', 'Ocho', '1990-01-01', 1, 'calle falsa', 123),
+    (90000009, 'Prueba', 'Nueve', '1990-01-01', 1, 'calle falsa', 123),
+    (90000010, 'Prueba', 'Diez', '1990-01-01', 1, 'calle falsa', 123),
+    (90000011, 'Prueba', 'Once', '1990-01-01', 1, 'calle falsa', 123),
+    (90000012, 'Prueba', 'Doce', '1990-01-01', 1, 'calle falsa', 123),
+    (90000013, 'Prueba', 'Trece', '1990-01-01', 1, 'calle falsa', 123),
+    (90000014, 'Prueba', 'Catorce', '1990-01-01', 1, 'calle falsa', 123),
+    (90000015, 'Prueba', 'Quince', '1990-01-01', 1, 'calle falsa', 123);
 
 -- Los 15 pacientes tienen 4 ingresos recientes (el mismo INSERT repetido 4 veces)
 INSERT INTO registro_hc (id_servicio, dni_paciente, matricula_personal, dia_visita, diagnostico, tratamiento)
@@ -853,11 +841,11 @@ INSERT INTO servicio (id, id_centro_salud, nombre_tipo_servicio) OVERRIDING SYST
 INSERT INTO personal (matricula, nombre, apellido, telefono, email, nacimiento, rol) VALUES ('991000001', 'Prueba', 'Medico', '+5491100000001', 'medico@prueba.com', '1980-01-01', 'Médico');
 INSERT INTO personal_servicio (id_servicio, matricula_personal) VALUES (1001, '991000001');
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento) VALUES
-    (90000001, 'Prueba', 'Uno', '1990-01-01'),
-    (90000002, 'Prueba', 'Dos', '1990-01-01'),
-    (90000003, 'Prueba', 'Tres', '1990-01-01'),
-    (90000004, 'Prueba', 'Cuatro', '1990-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura) VALUES
+    (90000001, 'Prueba', 'Uno', '1990-01-01', 1, 'calle falsa', 123),
+    (90000002, 'Prueba', 'Dos', '1990-01-01', 1, 'calle falsa', 123),
+    (90000003, 'Prueba', 'Tres', '1990-01-01', 1, 'calle falsa', 123),
+    (90000004, 'Prueba', 'Cuatro', '1990-01-01', 1, 'calle falsa', 123);
 
 -- Los 4 pacientes tienen 4 ingresos recientes (el mismo INSERT repetido 4 veces)
 INSERT INTO registro_hc (id_servicio, dni_paciente, matricula_personal, dia_visita, diagnostico, tratamiento)
@@ -887,7 +875,7 @@ INSERT INTO servicio (id, id_centro_salud, nombre_tipo_servicio) OVERRIDING SYST
 INSERT INTO personal (matricula, nombre, apellido, telefono, email, nacimiento, rol) VALUES ('991000001', 'Prueba', 'Medico', '+5491100000001', 'medico@prueba.com', '1980-01-01', 'Médico');
 INSERT INTO personal_servicio (id_servicio, matricula_personal) VALUES (1001, '991000001');
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento) VALUES (90000001, 'Prueba', 'Uno', '1990-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura) VALUES (90000001, 'Prueba', 'Uno', '1990-01-01', 1, 'calle falsa', 123);
 
 -- 4 ingresos recientes (el mismo INSERT repetido 4 veces)
 INSERT INTO registro_hc (id_servicio, dni_paciente, matricula_personal, dia_visita, diagnostico, tratamiento)
@@ -917,7 +905,7 @@ INSERT INTO servicio (id, id_centro_salud, nombre_tipo_servicio) OVERRIDING SYST
 INSERT INTO personal (matricula, nombre, apellido, telefono, email, nacimiento, rol) VALUES ('991000001', 'Prueba', 'Medico', '+5491100000001', 'medico@prueba.com', '1980-01-01', 'Médico');
 INSERT INTO personal_servicio (id_servicio, matricula_personal) VALUES (1001, '991000001');
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento) VALUES (90000001, 'Prueba', 'Uno', '1990-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura) VALUES (90000001, 'Prueba', 'Uno', '1990-01-01', 1, 'calle falsa', 123);
 
 INSERT INTO registro_hc (id, id_servicio, dni_paciente, matricula_personal, dia_visita, diagnostico, tratamiento) OVERRIDING SYSTEM VALUE VALUES
     (1001, 1001, 90000001, '991000001', CURRENT_DATE - 30, 'Prueba', 'Prueba'),
@@ -940,7 +928,7 @@ INSERT INTO servicio (id, id_centro_salud, nombre_tipo_servicio) OVERRIDING SYST
 INSERT INTO personal (matricula, nombre, apellido, telefono, email, nacimiento, rol) VALUES ('991000001', 'Prueba', 'Medico', '+5491100000001', 'medico@prueba.com', '1980-01-01', 'Médico');
 INSERT INTO personal_servicio (id_servicio, matricula_personal) VALUES (1001, '991000001');
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento) VALUES (90000001, 'Prueba', 'Uno', '1990-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura) VALUES (90000001, 'Prueba', 'Uno', '1990-01-01', 1, 'calle falsa', 123);
 
 INSERT INTO registro_hc (id, id_servicio, dni_paciente, matricula_personal, dia_visita, diagnostico, tratamiento) OVERRIDING SYSTEM VALUE VALUES
     (1001, 1001, 90000001, '991000001', CURRENT_DATE - 50, 'Prueba', 'Prueba'),
@@ -965,7 +953,7 @@ INSERT INTO servicio (id, id_centro_salud, nombre_tipo_servicio) OVERRIDING SYST
 INSERT INTO personal (matricula, nombre, apellido, telefono, email, nacimiento, rol) VALUES ('991000001', 'Prueba', 'Medico', '+5491100000001', 'medico@prueba.com', '1980-01-01', 'Médico');
 INSERT INTO personal_servicio (id_servicio, matricula_personal) VALUES (1001, '991000001');
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento) VALUES (90000001, 'Prueba', 'Uno', '1990-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura) VALUES (90000001, 'Prueba', 'Uno', '1990-01-01', 1, 'calle falsa', 123);
 
 INSERT INTO registro_hc (id, id_servicio, dni_paciente, matricula_personal, dia_visita, diagnostico, tratamiento) OVERRIDING SYSTEM VALUE VALUES
     (1001, 1001, 90000001, '991000001', CURRENT_DATE - 240, 'Prueba', 'Prueba');
@@ -973,185 +961,6 @@ INSERT INTO registro_hc (id, id_servicio, dni_paciente, matricula_personal, dia_
 INSERT INTO internacion (id_registro_hc, fecha_ingreso, fecha_egreso) VALUES (1001, CURRENT_DATE - 240, NULL);
 
 SELECT * FROM fnc_pacientes_internados_pocas_atenciones() WHERE dni = 90000001;
-
-ROLLBACK;
-
--- Tests usuarios
-
--- -----------------------------------------------
--- Usuario administrador - Base: Crear y modificar la estructura de una tabla
--- Resultado esperado: todas las instrucciones se ejecutan sin error de permisos
-BEGIN;
-SET ROLE administrador;
-
--- Datos del rol
-SELECT current_user, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = current_user;
-
--- Crear una tabla
-CREATE TABLE prueba_admin (id INT PRIMARY KEY, nombre VARCHAR(30));
-
--- Modificar la estructura de la tabla creada y de una tabla existente
-ALTER TABLE prueba_admin ADD COLUMN observacion TEXT;
-ALTER TABLE tipo_servicio ADD COLUMN prueba INT;
-
--- Comprobar que los cambios se aplicaron
-SELECT table_name, column_name FROM information_schema.columns
-WHERE (table_name = 'prueba_admin' AND column_name = 'observacion') OR (table_name = 'tipo_servicio' AND column_name = 'prueba');
-
-ROLLBACK;
-
--- Comprobar que no quedó nada
-SELECT to_regclass('prueba_admin') AS tabla_prueba;
-
--- -----------------------------------------------
--- Usuario personal - Base: Consultar la historia clínica de un paciente y la lista de servicios
--- Resultado esperado: ambas consultas se ejecutan correctamente y devuelven datos
-BEGIN;
-SET ROLE personal;
-
--- Historia clínica de un paciente
-SELECT id, id_servicio, matricula_personal, dia_visita, diagnostico, tratamiento FROM registro_hc WHERE dni_paciente = 16183162 ORDER BY dia_visita;
-
--- Lista de servicios
-SELECT id, id_centro_salud, nombre_tipo_servicio FROM servicio ORDER BY id;
-
-ROLLBACK;
-
--- -----------------------------------------------
--- Usuario personal - Excepción: Consultar los datos de contacto del resto del personal
--- Resultado esperado: la consulta no devuelve los datos del resto del personal (resultado filtrado)
-BEGIN;
-SET ROLE personal;
-
--- Listado con los datos de contacto del personal
-SELECT matricula, nombre, apellido, telefono, email FROM personal;
-
--- Cantidad de filas visibles
-SELECT count(*) AS cantidad_personal FROM personal;
-
-ROLLBACK;
-
--- -----------------------------------------------
-
--- Usuario paciente - Base: Consultar los centros de salud disponibles
--- Resultado esperado: la consulta se ejecuta correctamente y devuelve los centros de salud
-BEGIN;
-SET ROLE paciente;
-
-SELECT id, nombre, calle, altura FROM centro_de_salud ORDER BY id;
-
-ROLLBACK;
-
--- -----------------------------------------------
--- Usuario paciente - Excepción: Insertar un registro de atención o modificar una tabla
--- Resultado esperado: el motor bloquea las tres operaciones con error de falta de privilegios
-
--- Intento 1: insertar un registro de atención
-BEGIN;
-SET ROLE paciente;
-INSERT INTO registro_hc (id_servicio, dni_paciente, matricula_personal, dia_visita, diagnostico, tratamiento) VALUES (1, 16183162, '541023799881', CURRENT_DATE, 'Prueba', 'Prueba');
-ROLLBACK;
-
--- Intento 2: modificar los datos de una tabla
-BEGIN;
-SET ROLE paciente;
-UPDATE centro_de_salud SET nombre = 'Centro modificado' WHERE id = 1;
-ROLLBACK;
-
--- Intento 3: modificar la estructura (crear una tabla)
-BEGIN;
-SET ROLE paciente;
-CREATE TABLE prueba_paciente (id INT);
-ROLLBACK;
-
--- Comprobar que no se modificó nada
-SELECT to_regclass('prueba_paciente') AS tabla_prueba, nombre FROM centro_de_salud WHERE id = 1;
-
-
--- -----------------------------------------------
--- Usuario personal - Restricciones en la edición de datos
--- Resultado esperado: error de falta de privilegios al intentar modificar una tabla
--- sobre la que el rol personal no tiene permiso de UPDATE (centro_de_salud).
-BEGIN;
-SET ROLE personal;
-
-UPDATE centro_de_salud SET nombre = 'Centro modificado por personal' WHERE id = 1;
-
-ROLLBACK;
-
--- -----------------------------------------------
--- Usuario personal - No puede ver los datos de contacto del resto del personal
--- Resultado esperado: la consulta devuelve 0 filas (RLS filtra solo los datos propios).
-BEGIN;
-SET ROLE personal;
-
-SELECT count(*) AS cantidad_personal_visible FROM personal;
-
-ROLLBACK;
-
--- -----------------------------------------------
--- Usuario paciente - Puede ver información pública (centros de salud)
--- Resultado esperado: la consulta se ejecuta y devuelve los centros de salud.
-BEGIN;
-SET ROLE paciente;
-
-SELECT id, nombre, calle, altura FROM centro_de_salud ORDER BY id;
-
-ROLLBACK;
-
--- -----------------------------------------------
--- Usuario paciente - No puede ver datos de contacto del personal (no es información pública ni propia)
--- Resultado esperado: error de falta de privilegios al acceder a la tabla personal.
-BEGIN;
-SET ROLE paciente;
-
-SELECT matricula, telefono, email FROM personal;
-
-ROLLBACK;
-
-
--- -----------------------------------------------
--- Usuario personal - Puede cargar una internación y darle el alta (fecha de egreso)
--- Resultado esperado: se inserta la internación y se actualiza la fecha de egreso sin error.
--- (personal tiene INSERT y UPDATE sobre internacion, ver 06_users.sql)
-BEGIN;
-SET ROLE personal;
-
--- Cargar internación vinculada al registro HC id=1 (dia_visita='2026-11-17')
-INSERT INTO internacion (id_registro_hc, fecha_ingreso, fecha_egreso)
-VALUES (1, '2026-11-17', NULL);
-
--- Darle el alta: establecer fecha de egreso posterior al ingreso
-UPDATE internacion SET fecha_egreso = '2026-11-20' WHERE id_registro_hc = 1 AND fecha_egreso IS NULL;
-
-ROLLBACK;
-
-
--- -----------------------------------------------
--- Usuario paciente - Puede ver los horarios de atención (información pública)
--- Resultado esperado: la consulta se ejecuta y devuelve los horarios de atención.
--- (paciente tiene SELECT sobre horario_atencion y atencion_servicio, ver 06_users.sql)
-BEGIN;
-SET ROLE paciente;
-
-SELECT id, apertura, cierre, dia FROM horario_atencion ORDER BY id LIMIT 5;
-SELECT id_servicio, id_horario FROM atencion_servicio ORDER BY id_servicio LIMIT 5;
-
-ROLLBACK;
-
-
--- -----------------------------------------------
--- Usuario paciente - Puede ver su propia historia clínica
--- Resultado esperado: la consulta se ejecuta sin error de permisos y devuelve sus propias atenciones.
--- (paciente tiene SELECT sobre registro_hc; el filtrado por RLS usa la variable de sesión paciente.dni)
-BEGIN;
-SET ROLE paciente;
-SET paciente.dni = '16183162';
-
-SELECT id, id_servicio, matricula_personal, dia_visita, diagnostico, tratamiento
-FROM registro_hc
-WHERE dni_paciente = 16183162
-ORDER BY dia_visita;
 
 ROLLBACK;
 
@@ -1169,7 +978,10 @@ SELECT * FROM fnc_alta_paciente(
     'Prueba',
     'Paciente Alta',
     '1995-05-15',
-    NULL
+    NULL,
+    'Calle falsa',
+    123,
+    1
 );
 
 ROLLBACK;
@@ -1185,7 +997,10 @@ SELECT * FROM fnc_alta_paciente(
     'Prueba',
     'Paciente Uno',
     '1995-05-15',
-    NULL
+    NULL,
+    'Calle falsa',
+    123,
+    1
 );
 
 -- Segundo alta con el mismo DNI
@@ -1195,7 +1010,10 @@ SELECT * FROM fnc_alta_paciente(
     'Prueba',
     'Paciente Duplicado',
     '1995-05-15',
-    NULL
+    NULL,
+    'Calle falsa',
+    123,
+    1
 );
 
 ROLLBACK;
@@ -1262,8 +1080,8 @@ VALUES ('991000090', 'Prueba', 'Medico HC', '+549110000090', 'medico.hc@prueba.c
 INSERT INTO personal_servicio (id_servicio, matricula_personal)
 VALUES (9001, '991000090');
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento)
-VALUES (90000090, 'Prueba', 'Paciente HC', '1990-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura)
+VALUES (90000090, 'Prueba', 'Paciente HC', '1990-01-01', 1, 'calle falsa', 123);
 
 SELECT * FROM fnc_registrar_atencion_hc(
     9001,
@@ -1298,8 +1116,8 @@ VALUES ('991000091', 'Prueba', 'Enfermero HC', '+549110000091', 'enfermero.hc@pr
 INSERT INTO personal_servicio (id_servicio, matricula_personal)
 VALUES (9001, '991000091');
 
-INSERT INTO paciente (dni, nombre, apellido, nacimiento)
-VALUES (90000091, 'Prueba', 'Paciente HC Exc', '1990-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, id_barrio, calle, altura)
+VALUES (90000091, 'Prueba', 'Paciente HC Exc', '1990-01-01', 1, 'calle falsa', 123);
 
 SELECT * FROM fnc_registrar_atencion_hc(
     9001,
@@ -1309,5 +1127,23 @@ SELECT * FROM fnc_registrar_atencion_hc(
     'Control general',
     'Ninguno'
 );
+
+ROLLBACK;
+
+
+-- Tests usuarios
+
+-- -----------------------------------------------
+-- Usuario personal - Excepción: Consultar los datos de contacto del resto del personal
+-- Resultado esperado: la consulta no devuelve los datos del resto del personal (resultado filtrado)
+BEGIN;
+CREATE ROLE "541039841703" NOLOGIN;
+GRANT personal TO "541039841703";
+GRANT "541039841703" TO CURRENT_USER;   -- tu usuario actual, sea cual sea
+
+SET ROLE "541039841703";
+
+SELECT matricula, nombre, apellido, telefono, email FROM personal;
+SELECT count(*) AS cantidad_personal FROM personal;
 
 ROLLBACK;

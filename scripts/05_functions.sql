@@ -96,20 +96,20 @@ BEGIN
       ),
       rankeado AS (
             SELECT
-                  barrio,
-                  centro,
-                  medico,
-                  cant_pacientes,
+                  c.barrio,
+                  c.centro,
+                  c.medico,
+                  c.cant_pacientes,
                   ROW_NUMBER() OVER (
-                        PARTITION BY id_barrio, id_centro
-                        ORDER BY cant_pacientes DESC, id_medico
+                        PARTITION BY c.id_barrio, c.id_centro
+                        ORDER BY c.cant_pacientes DESC, c.id_medico
                   ) AS rn
-            FROM conteo
+            FROM conteo c
       )
-      SELECT barrio, centro, medico, cant_pacientes
-      FROM rankeado
-      WHERE rn = 1
-      ORDER BY barrio, centro;
+      SELECT r.barrio, r.centro, r.medico, r.cant_pacientes
+      FROM rankeado r
+      WHERE r.rn = 1
+      ORDER BY r.barrio, r.centro;
 END;
 $$;
 
@@ -141,19 +141,19 @@ BEGIN
       ),
       rankeado AS (
             SELECT
-                  barrio,
-                  centro,
-                  cant_servicios,
+                  c.barrio,
+                  c.centro,
+                  c.cant_servicios,
                   ROW_NUMBER() OVER (
-                        PARTITION BY id_barrio
-                        ORDER BY cant_servicios DESC, id_centro
+                        PARTITION BY c.id_barrio
+                        ORDER BY c.cant_servicios DESC, c.id_centro
                   ) AS rn
-            FROM conteo
+            FROM conteo c
       )
-      SELECT barrio, centro, cant_servicios
-      FROM rankeado
-      WHERE rn = 1
-      ORDER BY barrio;
+      SELECT r.barrio, r.centro, r.cant_servicios
+      FROM rankeado r
+      WHERE r.rn = 1
+      ORDER BY r.barrio;
 END;
 $$;
 
@@ -240,12 +240,15 @@ $$;
 -- Descripción: Da de alta un nuevo paciente insertando un registro en la tabla paciente.
 
 CREATE OR REPLACE FUNCTION fnc_alta_paciente(
-      p_dni           INT,
+      p_dni            INT,
       p_id_obra_social INT,
-      p_nombre        VARCHAR,
-      p_apellido      VARCHAR,
-      p_nacimiento    TIMESTAMP,
-      p_num_asociado  INT
+      p_nombre         VARCHAR,
+      p_apellido       VARCHAR,
+      p_nacimiento     TIMESTAMP,
+      p_num_asociado   INT,
+      p_calle          VARCHAR,
+      p_altura         INT,
+      p_id_barrio      INT
 )
 RETURNS TABLE (
       dni INT
@@ -255,12 +258,7 @@ AS $$
 BEGIN
       RETURN QUERY
       INSERT INTO paciente (
-            dni,
-            id_obra_social,
-            nombre,
-            apellido,
-            nacimiento,
-            num_asociado
+            dni, id_obra_social, nombre, apellido, nacimiento, num_asociado, id_barrio, calle, altura
       )
       VALUES (
             p_dni,
@@ -268,7 +266,10 @@ BEGIN
             p_nombre,
             p_apellido,
             p_nacimiento,
-            p_num_asociado
+            p_num_asociado,
+            p_id_barrio,
+            p_calle,
+            p_altura
       )
       RETURNING paciente.dni;
 END;
