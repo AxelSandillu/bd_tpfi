@@ -1154,3 +1154,160 @@ WHERE dni_paciente = 16183162
 ORDER BY dia_visita;
 
 ROLLBACK;
+
+-- -----------------------------------------------
+-- fnc_alta_paciente(p_dni INT, p_id_obra_social INT, p_nombre VARCHAR, p_apellido VARCHAR, p_nacimiento TIMESTAMP, p_num_asociado INT)
+-- Retorna: dni
+
+-- fnc_alta_paciente - Caso 1: Da de alta un nuevo paciente con datos válidos en el sistema
+-- Resultado esperado: 1 fila con el DNI (90000099) del paciente recién insertado.
+BEGIN;
+
+SELECT * FROM fnc_alta_paciente(
+    90000099,
+    NULL,
+    'Prueba',
+    'Paciente Alta',
+    '1995-05-15',
+    NULL
+);
+
+ROLLBACK;
+
+-- -----------------------------------------------
+-- fnc_alta_paciente - Caso 2: Intento de alta con DNI duplicado o fecha de nacimiento futura
+-- Resultado esperado: excepción por violación de clave primaria (o trigger de fecha de nacimiento).
+BEGIN;
+
+SELECT * FROM fnc_alta_paciente(
+    90000099,
+    NULL,
+    'Prueba',
+    'Paciente Uno',
+    '1995-05-15',
+    NULL
+);
+
+-- Segundo alta con el mismo DNI
+SELECT * FROM fnc_alta_paciente(
+    90000099,
+    NULL,
+    'Prueba',
+    'Paciente Duplicado',
+    '1995-05-15',
+    NULL
+);
+
+ROLLBACK;
+
+-- -----------------------------------------------
+-- fnc_alta_personal(p_matricula Matricula, p_nombre VARCHAR, p_apellido VARCHAR, p_telefono VARCHAR, p_email VARCHAR, p_nacimiento TIMESTAMP, p_rol Rol)
+-- Retorna: matricula
+
+-- fnc_alta_personal - Caso 1: Da de alta un nuevo empleado con matrícula y datos válidos
+-- Resultado esperado: 1 fila con la matrícula ('991000099') asignada.
+BEGIN;
+
+SELECT * FROM fnc_alta_personal(
+    '991000099',
+    'Prueba',
+    'Personal Alta',
+    '+549110000099',
+    'personal.alta@prueba.com',
+    '1985-08-20',
+    'Médico'
+);
+
+ROLLBACK;
+
+-- -----------------------------------------------
+-- fnc_alta_personal - Caso 2: Intento de alta con datos inválidos (menor de edad / email o teléfono inválido)
+-- Resultado esperado: el trigger trg_personal_validar_datos bloquea la inserción y lanza una excepción.
+BEGIN;
+
+SELECT * FROM fnc_alta_personal(
+    '991000098',
+    'Prueba',
+    'Personal Menor',
+    '+549110000098',
+    'personal.menor@prueba.com',
+    CURRENT_DATE - INTERVAL '15 years',
+    'Enfermero'
+);
+
+ROLLBACK;
+
+-- -----------------------------------------------
+-- fnc_registrar_atencion_hc(p_id_servicio INT, p_dni_paciente INT, p_matricula_personal Matricula, p_dia_visita TIMESTAMP, p_diagnostico TEXT, p_tratamiento TEXT)
+-- Retorna: id
+
+-- fnc_registrar_atencion_hc - Caso 1: Registra una nueva atención en historia clínica con datos válidos
+-- Resultado esperado: 1 fila con el id autogenerado del nuevo registro en registro_hc.
+BEGIN;
+
+INSERT INTO centro_de_salud (id, id_barrio, nombre, inaguracion, calle, altura)
+OVERRIDING SYSTEM VALUE
+VALUES (9001, 1, 'Centro Test Funcion HC', '2000-01-01', 'Calle Prueba', 100);
+
+INSERT INTO tipo_servicio (nombre, num_enfermeros, num_medicos)
+VALUES ('Tipo Test Funcion HC', 1, 1);
+
+INSERT INTO servicio (id, id_centro_salud, nombre_tipo_servicio, matricula_encargado)
+OVERRIDING SYSTEM VALUE
+VALUES (9001, 9001, 'Tipo Test Funcion HC', NULL);
+
+INSERT INTO personal (matricula, nombre, apellido, telefono, email, nacimiento, rol)
+VALUES ('991000090', 'Prueba', 'Medico HC', '+549110000090', 'medico.hc@prueba.com', '1980-01-01', 'Médico');
+
+INSERT INTO personal_servicio (id_servicio, matricula_personal)
+VALUES (9001, '991000090');
+
+INSERT INTO paciente (dni, nombre, apellido, nacimiento)
+VALUES (90000090, 'Prueba', 'Paciente HC', '1990-01-01');
+
+SELECT * FROM fnc_registrar_atencion_hc(
+    9001,
+    90000090,
+    '991000090',
+    '2026-12-01 10:30:00',
+    'Control general',
+    'Reposo e hidratación'
+);
+
+ROLLBACK;
+
+-- -----------------------------------------------
+-- fnc_registrar_atencion_hc - Caso 2: Intento de registrar atención por personal no autorizado (enfermero)
+-- Resultado esperado: el trigger trg_registro_hc_encargado lanza excepción indicando que un enfermero no puede atender pacientes.
+BEGIN;
+
+INSERT INTO centro_de_salud (id, id_barrio, nombre, inaguracion, calle, altura)
+OVERRIDING SYSTEM VALUE
+VALUES (9001, 1, 'Centro Test Funcion HC Exc', '2000-01-01', 'Calle Prueba', 100);
+
+INSERT INTO tipo_servicio (nombre, num_enfermeros, num_medicos)
+VALUES ('Tipo Test Funcion HC Exc', 1, 1);
+
+INSERT INTO servicio (id, id_centro_salud, nombre_tipo_servicio, matricula_encargado)
+OVERRIDING SYSTEM VALUE
+VALUES (9001, 9001, 'Tipo Test Funcion HC Exc', NULL);
+
+INSERT INTO personal (matricula, nombre, apellido, telefono, email, nacimiento, rol)
+VALUES ('991000091', 'Prueba', 'Enfermero HC', '+549110000091', 'enfermero.hc@prueba.com', '1985-01-01', 'Enfermero');
+
+INSERT INTO personal_servicio (id_servicio, matricula_personal)
+VALUES (9001, '991000091');
+
+INSERT INTO paciente (dni, nombre, apellido, nacimiento)
+VALUES (90000091, 'Prueba', 'Paciente HC Exc', '1990-01-01');
+
+SELECT * FROM fnc_registrar_atencion_hc(
+    9001,
+    90000091,
+    '991000091',
+    '2026-12-01 11:00:00',
+    'Control general',
+    'Ninguno'
+);
+
+ROLLBACK;
