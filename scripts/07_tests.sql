@@ -503,12 +503,12 @@ INSERT INTO personal (matricula, nombre, apellido, telefono, email, nacimiento, 
     ('991000003', 'Test', 'Medico3', '+549110000003', 'med3@test.com', '1980-01-01', 'Médico');
 INSERT INTO personal_servicio (id_servicio, matricula_personal) VALUES
     (9001, '991000001'), (9002, '991000002'), (9003, '991000003');
-INSERT INTO paciente (dni, nombre, apellido, nacimiento) VALUES
-    (90000001, 'Paciente', 'Alpha1', '1990-01-01'),
-    (90000002, 'Paciente', 'Alpha2', '1990-01-01'),
-    (90000003, 'Paciente', 'Beta1', '1990-01-01'),
-    (90000004, 'Paciente', 'Gamma1', '1990-01-01'),
-    (90000005, 'Paciente', 'Gamma2', '1990-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, calle, altura, id_barrio) VALUES
+    (90000001, 'Paciente', 'Alpha1', '1990-01-01', 'Calle Test', 100, 9001),
+    (90000002, 'Paciente', 'Alpha2', '1990-01-01', 'Calle Test', 100, 9001),
+    (90000003, 'Paciente', 'Beta1', '1990-01-01', 'Calle Test', 100, 9002),
+    (90000004, 'Paciente', 'Gamma1', '1990-01-01', 'Calle Test', 100, 9003),
+    (90000005, 'Paciente', 'Gamma2', '1990-01-01', 'Calle Test', 100, 9003);
 INSERT INTO registro_hc (id_servicio, dni_paciente, matricula_personal, dia_visita, diagnostico, tratamiento) VALUES
     (9001, 90000001, '991000001', '2026-01-01', 'Test Bronquiolitis Aguda', 'Tratamiento'),
     (9001, 90000002, '991000001', '2026-01-02', 'Test Bronquiolitis Aguda', 'Tratamiento'),
@@ -535,9 +535,9 @@ INSERT INTO servicio (id, id_centro_salud, nombre_tipo_servicio) OVERRIDING SYST
 INSERT INTO personal (matricula, nombre, apellido, telefono, email, nacimiento, rol) VALUES
     ('991000010', 'Test', 'MedicoSolo', '+549110000010', 'medsolo@test.com', '1980-01-01', 'Médico');
 INSERT INTO personal_servicio (id_servicio, matricula_personal) VALUES (9010, '991000010');
-INSERT INTO paciente (dni, nombre, apellido, nacimiento) VALUES
-    (90000010, 'Paciente', 'Solo1', '1950-01-01'),
-    (90000011, 'Paciente', 'Solo2', '1950-01-01');
+INSERT INTO paciente (dni, nombre, apellido, nacimiento, calle, altura, id_barrio) VALUES
+    (90000010, 'Paciente', 'Solo1', '1950-01-01', 'Calle Test', 100, 9010),
+    (90000011, 'Paciente', 'Solo2', '1950-01-01', 'Calle Test', 100, 9010);
 INSERT INTO registro_hc (id_servicio, dni_paciente, matricula_personal, dia_visita, diagnostico, tratamiento) VALUES
     (9010, 90000010, '991000010', '2026-01-01', 'Test Caídas Repetidas', 'Tratamiento'),
     (9010, 90000011, '991000010', '2026-01-02', 'Test Caídas Repetidas', 'Tratamiento');

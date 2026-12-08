@@ -16,9 +16,8 @@ BEGIN
       SELECT ci.nombre,
             COUNT(DISTINCT hc.dni_paciente)
       FROM registro_hc hc
-      JOIN servicio s ON hc.id_servicio = s.id
-      JOIN centro_de_salud cs ON s.id_centro_salud = cs.id
-      JOIN barrio b ON cs.id_barrio = b.id
+      JOIN paciente p ON hc.dni_paciente = p.dni
+      JOIN barrio b ON p.id_barrio = b.id
       JOIN ciudad ci ON b.id_ciudad = ci.id
       WHERE hc.diagnostico = p_diagnostico
       GROUP BY ci.nombre
