@@ -234,3 +234,123 @@ BEGIN
         );
 END;
 $$;
+
+
+-- Función: fnc_alta_paciente
+-- Descripción: Da de alta un nuevo paciente insertando un registro en la tabla paciente.
+
+CREATE OR REPLACE FUNCTION fnc_alta_paciente(
+      p_dni           INT,
+      p_id_obra_social INT,
+      p_nombre        VARCHAR,
+      p_apellido      VARCHAR,
+      p_nacimiento    TIMESTAMP,
+      p_num_asociado  INT
+)
+RETURNS TABLE (
+      dni INT
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+      RETURN QUERY
+      INSERT INTO paciente (
+            dni,
+            id_obra_social,
+            nombre,
+            apellido,
+            nacimiento,
+            num_asociado
+      )
+      VALUES (
+            p_dni,
+            p_id_obra_social,
+            p_nombre,
+            p_apellido,
+            p_nacimiento,
+            p_num_asociado
+      )
+      RETURNING paciente.dni;
+END;
+$$;
+
+
+-- Función: fnc_alta_personal
+-- Descripción: Da de alta un nuevo empleado insertando un registro en la tabla personal.
+
+CREATE OR REPLACE FUNCTION fnc_alta_personal(
+      p_matricula   Matricula,
+      p_nombre      VARCHAR,
+      p_apellido    VARCHAR,
+      p_telefono    VARCHAR,
+      p_email       VARCHAR,
+      p_nacimiento  TIMESTAMP,
+      p_rol         Rol
+)
+RETURNS TABLE (
+      matricula Matricula
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+      RETURN QUERY
+      INSERT INTO personal (
+            matricula,
+            nombre,
+            apellido,
+            telefono,
+            email,
+            nacimiento,
+            rol
+      )
+      VALUES (
+            p_matricula,
+            p_nombre,
+            p_apellido,
+            p_telefono,
+            p_email,
+            p_nacimiento,
+            p_rol
+      )
+      RETURNING personal.matricula;
+END;
+$$;
+
+
+-- Función: fnc_registrar_atencion_hc
+-- Descripción: Registra una nueva entrada en la historia clínica insertando un registro en la tabla registro_hc.
+
+CREATE OR REPLACE FUNCTION fnc_registrar_atencion_hc(
+      p_id_servicio        INT,
+      p_dni_paciente       INT,
+      p_matricula_personal Matricula,
+      p_dia_visita         TIMESTAMP,
+      p_diagnostico        TEXT,
+      p_tratamiento        TEXT
+)
+RETURNS TABLE (
+      id INT
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+      RETURN QUERY
+      INSERT INTO registro_hc (
+            id_servicio,
+            dni_paciente,
+            matricula_personal,
+            dia_visita,
+            diagnostico,
+            tratamiento
+      )
+      VALUES (
+            p_id_servicio,
+            p_dni_paciente,
+            p_matricula_personal,
+            p_dia_visita,
+            p_diagnostico,
+            p_tratamiento
+      )
+      RETURNING registro_hc.id;
+END;
+$$;
